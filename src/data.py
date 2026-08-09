@@ -19,12 +19,12 @@ def _generate_synthetic(
     rng = np.random.default_rng(random_state)
     customer_ids = np.arange(1, n_customers + 1)
 
-    signup = pd.to_datetime("2022-01-01") + pd.to_timedelta(
-        rng.integers(0, 900, n_customers), unit="D"
+    signup = pd.Series(
+        pd.to_datetime("2022-01-01")
+        + pd.to_timedelta(rng.integers(0, 900, n_customers), unit="D")
     )
     snapshot = pd.Timestamp("2025-12-31")
-    tenure_days = (snapshot - signup).days.astype(int)
-    tenure_days = np.clip(tenure_days, 30, None)
+    tenure_days = (snapshot - signup).dt.days.clip(lower=30).astype(int).to_numpy()
 
     engagement = rng.beta(2, 2, n_customers)
     avg_ticket = rng.lognormal(4.2, 0.5, n_customers).clip(15, 800)
@@ -44,7 +44,7 @@ def _generate_synthetic(
     customers = pd.DataFrame(
         {
             "customer_id": customer_ids,
-            "signup_date": signup,
+            "signup_date": signup.values,
             "tenure_days": tenure_days,
             "region": rng.choice(
                 ["Sudeste", "Sul", "Nordeste", "Centro-Oeste", "Norte"], n_customers
@@ -63,9 +63,8 @@ def _generate_synthetic(
     for i, cid in enumerate(customer_ids):
         k = int(n_orders[i])
         max_day = max(int(tenure_days[i]), 1)
-        dates = signup.iloc[i] + pd.to_timedelta(
-            np.sort(rng.integers(0, max_day, k)), unit="D"
-        )
+        offset = np.sort(rng.integers(0, max_day, k))
+        dates = signup.iloc[i] + pd.to_timedelta(offset, unit="D")
         values = rng.lognormal(np.log(avg_ticket[i]), 0.35, k).clip(5, 2000)
         for d, v in zip(dates, values):
             rows.append(
