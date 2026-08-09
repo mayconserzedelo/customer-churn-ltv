@@ -32,8 +32,7 @@ def main() -> None:
     pipe, metrics, proba = train_churn_models(X, y, num_cols, cat_cols)
 
     rfm = compute_rfm(transactions)
-    hist = historical_ltv(rfm)
-    # align proba to customer_id
+    _hist = historical_ltv(rfm)
     proba_by_id = pd.Series(proba.values, index=features["customer_id"].values)
     ltv_pred = predictive_ltv_simple(rfm, proba_by_id)
 
@@ -41,7 +40,7 @@ def main() -> None:
 
     DATA_PROCESSED.mkdir(parents=True, exist_ok=True)
     REPORTS_DIR.mkdir(parents=True, exist_ok=True)
-    features.assign(DATA_PROCESSED / "customer_features.csv", index=False)
+    features.to_csv(DATA_PROCESSED / "customer_features.csv", index=False)
     top.to_csv(REPORTS_DIR / "retention_priority_top50.csv", index=False)
 
     print("\nBest model:", metrics)
