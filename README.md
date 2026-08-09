@@ -1,7 +1,7 @@
 # Customer Churn + LTV
 
-**Pipeline de analytics de clientes: churn, RFM e Lifetime Value**  
-Autor: **Maycon Serzedelo** — Economista em transição para Data Science
+**Analytics de clientes: RFM, churn e Lifetime Value**  
+Autor: **Maycon Serzedelo** — Economista · Data Science orientado a negócio
 
 [![Python](https://img.shields.io/badge/Python-3.11+-blue.svg)](https://www.python.org/)
 [![scikit-learn](https://img.shields.io/badge/scikit--learn-ML-F7931E.svg)](https://scikit-learn.org/)
@@ -9,34 +9,49 @@ Autor: **Maycon Serzedelo** — Economista em transição para Data Science
 
 ---
 
+## Em uma frase
+
+Segmenta clientes com **RFM**, estima **probabilidade de churn**, calcula **LTV** simples e prioriza retenção por **risco × valor** (`P(churn) × LTV`).
+
+---
+
 ## Problema de negócio
 
-Reter clientes costuma ser mais barato do que adquirir novos. Este projeto une:
+Reter costuma ser mais barato do que adquirir. O time de CRM precisa saber **quem** contatar primeiro: alto risco de sair **e** alto valor.
 
-1. **RFM** — segmentação por Recência, Frequência e Valor Monetário
-2. **Churn model** — probabilidade de cancelamento
-3. **LTV** — valor esperado do cliente (histórico + preditivo simples)
-4. **Ações recomendadas** — quem priorizar em campanhas de retenção
+---
+
+## Resultados (treino de referência)
+
+Dados sintéticos · 5.000 clientes · ~35k transações · churn ≈ 3,4%
+
+| Modelo | AUC | PR-AUC |
+|--------|-----|--------|
+| **Logistic** | **0.722** | 0.123 |
+| Random Forest | 0.646 | 0.067 |
+| XGBoost | 0.621 | 0.068 |
+
+Saídas: `reports/retention_priority_top50.csv` · features em `data/processed/`.
 
 ---
 
 ## Arquitetura
 
 ```
-Transações / clientes (sintético ou CSV)
-        ↓
-  RFM features + behavioural features
-        ↓
-  Churn classifier (Logistic / RF / XGBoost)
-        ↓
-  LTV estimates + risk segments
-        ↓
-  Streamlit (visão executiva + priorização)
+Clientes + transações (CSV ou sintético)
+    → RFM (R/F/M + segmentos)
+    → features comportamentais
+    → churn model (Logistic / RF / XGBoost)
+    → LTV histórico + preditivo simples
+    → ranking de retenção
+    → Streamlit executivo
 ```
+
+**Segmentos RFM:** Champions · Loyal · Promising · Need Attention · At Risk · Lost
 
 ---
 
-## Como executar
+## Quick start
 
 ```bash
 git clone https://github.com/mayconserzedelo/customer-churn-ltv.git
@@ -47,29 +62,25 @@ python -m src.train
 streamlit run app/streamlit_app.py
 ```
 
-Se não houver CSV em `data/raw/`, o projeto **gera dados sintéticos realistas** de e-commerce/SaaS.
+Sem CSV em `data/raw/`, o projeto gera dados sintéticos automaticamente.
 
 ---
 
-## Entregáveis
+## Estrutura
 
-| Módulo | Função |
-|--------|--------|
-| `src/data.py` | Load / synthetic transactions + customers |
-| `src/rfm.py` | RFM scoring e segmentos |
-| `src/features.py` | Features de churn |
-| `src/models.py` | Treino e avaliação |
-| `src/ltv.py` | LTV histórico e preditivo simples |
-| `app/streamlit_app.py` | Dashboard executivo |
+```
+src/data.py features.py rfm.py models.py ltv.py train.py
+app/streamlit_app.py
+reports/retention_priority_top50.csv
+```
 
 ---
 
 ## Por que importa no portfólio
 
-- Visão de **negócio + dados** (não só modelo)
-- RFM clássico de CRM combinado com ML
-- Priorização de retenção com base em **risco × valor**
-- Código modular e demonstrável
+- Une **CRM clássico (RFM)** com **ML**  
+- Métrica de priorização legível para negócio  
+- Pipeline reproduzível e dashboard pronto  
 
 ---
 
@@ -77,3 +88,5 @@ Se não houver CSV em `data/raw/`, o projeto **gera dados sintéticos realistas*
 
 **Maycon Serzedelo**  
 [GitHub](https://github.com/mayconserzedelo) · [LinkedIn](https://www.linkedin.com/in/maycon-serzedelo-854972215/)
+
+Projeto educacional / portfólio.
