@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import logging
-from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -23,14 +22,14 @@ def _generate_synthetic(
     signup = pd.to_datetime("2022-01-01") + pd.to_timedelta(
         rng.integers(0, 900, n_customers), unit="D"
     )
-    tenure_days = (pd.Timestamp("2025-12-31") - signup).dt.days.clip(lower=30)
+    snapshot = pd.Timestamp("2025-12-31")
+    tenure_days = (snapshot - signup).days.astype(int)
+    tenure_days = np.clip(tenure_days, 30, None)
 
-    # Latent engagement
     engagement = rng.beta(2, 2, n_customers)
     avg_ticket = rng.lognormal(4.2, 0.5, n_customers).clip(15, 800)
     n_orders = rng.poisson(3 + 8 * engagement, n_customers).clip(1, 60)
 
-    # Churn probability
     logit = (
         -1.2
         - 1.5 * engagement
@@ -38,7 +37,6 @@ def _generate_synthetic(
         + 0.015 * (avg_ticket / 10)
         + rng.normal(0, 0.3, n_customers)
     )
-    # Low engagement & few orders → higher churn
     logit = logit - 0.08 * n_orders + 1.2 * (engagement < 0.35).astype(float)
     p_churn = 1 / (1 + np.exp(-logit))
     churned = rng.binomial(1, p_churn)
@@ -52,23 +50,27 @@ def _generate_synthetic(
                 ["Sudeste", "Sul", "Nordeste", "Centro-Oeste", "Norte"], n_customers
             ),
             "channel": rng.choice(
-                ["organic", "paid", "referral", "partner"], n_customers, p=[0.4, 0.3, 0.2, 0.1]
+                ["organic", "paid", "referral", "partner"],
+                n_customers,
+                p=[0.4, 0.3, 0.2, 0.1],
             ),
             "plan": rng.choice(["basic", "plus", "pro"], n_customers, p=[0.5, 0.35, 0.15]),
             TARGET: churned,
         }
     )
 
-    # Transactions
     rows = []
     for i, cid in enumerate(customer_ids):
         k = int(n_orders[i])
+        max_day = max(int(tenure_days[i]), 1)
         dates = signup.iloc[i] + pd.to_timedelta(
-            np.sort(rng.integers(0, max(int(tenure_days.iloc[i]), 1), k)), unit="D"
+            np.sort(rng.integers(0, max_day, k)), unit="D"
         )
         values = rng.lognormal(np.log(avg_ticket[i]), 0.35, k).clip(5, 2000)
         for d, v in zip(dates, values):
-            rows.append({"customer_id": cid, "order_date": d, "amount": round(float(v), 2)})
+            rows.append(
+                {"customer_id": int(cid), "order_date": d, "amount": round(float(v), 2)}
+            )
 
     transactions = pd.DataFrame(rows)
     logger.info(
